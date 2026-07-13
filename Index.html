@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radharani's Bakery - Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.260.0/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #F5F5F7;
+            color: #1D1D1F;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .apple-card {
+            background-color: #FFFFFF;
+            border-radius: 18px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .segmented-control {
+            background-color: #E5E5EA;
+            border-radius: 9px;
+            padding: 2px;
+            display: inline-flex;
+        }
+
+        .segment-btn {
+            padding: 6px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1D1D1F;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: transparent;
+            border: none;
+        }
+
+        .segment-btn.active {
+            background-color: #FFFFFF;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+        }
+
+        .apple-input {
+            border: 1px solid #D1D1D6;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            width: 100%;
+            background-color: #FAFAFC;
+        }
+
+        .apple-input:focus {
+            outline: none;
+            border-color: #007AFF;
+            background-color: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+        }
+
+        .btn-primary {
+            background-color: #007AFF;
+            color: white;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 15px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover { background-color: #0056b3; }
+
+        .btn-success {
+            background-color: #34C759;
+            color: white;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 15px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-success:hover { background-color: #28a745; }
+
+        .apple-table th {
+            color: #8E8E93;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #E5E5EA;
+            padding-bottom: 8px;
+        }
+        
+        .apple-table td {
+            padding: 12px 0;
+            border-bottom: 1px solid #F2F2F7;
+            font-size: 14px;
+        }
+        
+        .apple-table tr:last-child td { border-bottom: none; }
+
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        #toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); color: white; padding: 12px 24px;
+            border-radius: 20px; font-size: 14px; font-weight: 500;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+            z-index: 1000; backdrop-filter: blur(10px);
+        }
+
+        #save-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #save-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .save-text {
+            font-size: 4rem;
+            font-weight: 800;
+            color: #34C759;
+            letter-spacing: -2px;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #save-overlay.active .save-text {
+            transform: scale(1);
+        }
+
+        .save-subtext {
+            color: #8E8E93;
+            margin-top: 1rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <div id="toast">Saved Successfully</div>
+
+    <!-- Enhanced Save Overlay -->
+    <div id="save-overlay" onclick="this.classList.remove('active')">
+        <div class="save-text">SAVED</div>
+        <div class="save-subtext">Tap or click anywhere to dismiss</div>
+    </div>
+
+    <header class="glass-header py-4 px-6 mb-8">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center shadow-sm">
+                    <i data-lucide="cake" class="h-4 w-4 text-white"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">Radharani's Bakery</h1>
+            </div>
+            
+            <div class="segmented-control">
+                <button onclick="switchView('dashboard')" class="segment-btn active" id="nav-dashboard">Dashboard</button>
+                <button onclick="switchView('sales')" class="segment-btn" id="nav-sales">Sales</button>
+                <button onclick="switchView('purchases')" class="segment-btn" id="nav-purchases">Purchases</button>
+                <button onclick="switchView('catalog')" class="segment-btn" id="nav-catalog">Catalog</button>
+            </div>
+
+            <button onclick="exportToExcel()" class="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-full transition-colors">
+                <i data-lucide="download" class="h-4 w-4"></i>
+                Export Ledger
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6">
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view-section active">
+            <h2 class="text-2xl font-bold mb-6">Financial Overview</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="apple-card p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-500">Total Revenue</span>
+                        <div class="p-2 bg-green-50 rounded-full"><i data-lucide="arrow-up-right" class="h-4 w-4 text-green-500"></i></div>
+                    </div>
+                    <div class="text-3xl font-bold text-gray-900">R <span id="dash-revenue">0.00</span></div>
+                </div>
+                <div class="apple-card p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-500">Total Expenses</span>
+                        <div class="p-2 bg-red-50 rounded-full"><i data-lucide="arrow-down-right" class="h-4 w-4 text-red-500"></i></div>
+                    </div>
+                    <div class="text-3xl font-bold text-gray-900">R <span id="dash-expenses">0.00</span></div>
+                </div>
+                <div class="apple-card p-6 bg-gradient-to-br from-blue-50 to-white">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-blue-600">Net Profit</span>
+                        <div class="p-2 bg-blue-100 rounded-full"><i data-lucide="wallet" class="h-4 w-4 text-blue-600"></i></div>
+                    </div>
+                    <div class="text-3xl font-bold text-blue-700">R <span id="dash-profit">0.00</span></div>
+                </div>
+            </div>
+
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Business Insights</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="apple-card p-4">
+                    <div class="text-xs font-medium text-gray-500 mb-1 flex items-center gap-1"><i data-lucide="award" class="h-3 w-3"></i> Top Selling Item</div>
+                    <div class="text-sm font-semibold text-gray-900 truncate" id="insight-top-item">-</div>
+                </div>
+                <div class="apple-card p-4">
+                    <div class="text-xs font-medium text-gray-500 mb-1 flex items-center gap-1"><i data-lucide="percent" class="h-3 w-3"></i> Profit Margin</div>
+                    <div class="text-sm font-semibold text-gray-900" id="insight-margin">0%</div>
+                </div>
+                <div class="apple-card p-4">
+                    <div class="text-xs font-medium text-gray-500 mb-1 flex items-center gap-1"><i data-lucide="package" class="h-3 w-3"></i> Total Units Sold</div>
+                    <div class="text-sm font-semibold text-gray-900" id="insight-units">0</div>
+                </div>
+                <div class="apple-card p-4">
+                    <div class="text-xs font-medium text-gray-500 mb-1 flex items-center gap-1"><i data-lucide="shopping-bag" class="h-3 w-3"></i> Avg. Sale Value</div>
+                    <div class="text-sm font-semibold text-gray-900">R <span id="insight-avg-sale">0.00</span></div>
+                </div>
+            </div>
+
+            <div class="apple-card p-6">
+                <h3 class="text-lg font-semibold mb-6 text-gray-800">Cash Flow</h3>
+                <div class="h-72">
+                    <canvas id="financialChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales View -->
+        <div id="view-sales" class="view-section">
+            <h2 class="text-2xl font-bold mb-6">Record Sales</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <div class="apple-card p-6 lg:col-span-1 h-fit">
+                    <form id="form-sales" onsubmit="handleSalesSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="sales-date" required class="apple-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Reference No.</label>
+                            <input type="text" id="sales-ref" placeholder="e.g. S015" class="apple-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Product</label>
+                            <select id="sales-product" required class="apple-input" onchange="autoFillSalesPrice()">
+                                <option value="" disabled selected>Select from catalog...</option>
+                                <!-- JavaScript Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                                <input type="number" id="sales-qty" required min="1" class="apple-input" oninput="calculateSalesTotalUI()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Unit Price (R)</label>
+                                <input type="number" id="sales-price" required step="0.01" class="apple-input" oninput="calculateSalesTotalUI()">
+                            </div>
+                        </div>
+                        <div class="pt-2">
+                            <div class="flex justify-between items-center mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                                <span class="text-sm font-medium text-gray-500">Total</span>
+                                <span class="text-lg font-bold text-gray-900">R <span id="sales-total-display">0.00</span></span>
+                            </div>
+                            <button type="submit" class="btn-primary w-full flex justify-center items-center gap-2">
+                                <i data-lucide="plus" class="h-4 w-4"></i> Record Sale
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="apple-card p-6 lg:col-span-2 overflow-hidden">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Recent Sales</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left apple-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Ref</th>
+                                    <th>Product</th>
+                                    <th class="text-right">Qty</th>
+                                    <th class="text-right">Price</th>
+                                    <th class="text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sales-table-body">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Purchases View -->
+        <div id="view-purchases" class="view-section">
+            <h2 class="text-2xl font-bold mb-6">Record Expenses</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <div class="apple-card p-6 lg:col-span-1 h-fit">
+                    <form id="form-purchases" onsubmit="handlePurchaseSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="purch-date" required class="apple-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Supplier / Detail</label>
+                            <div class="flex gap-2">
+                                <select id="purch-supplier" class="apple-input" onchange="toggleCustomSupplier()">
+                                    <option value="" disabled selected>Select supplier...</option>
+                                    <option value="custom">-- Type custom entry --</option>
+                                    <!-- JavaScript Populated dynamically -->
+                                </select>
+                            </div>
+                            <input type="text" id="purch-custom" placeholder="Enter details..." class="apple-input mt-2 hidden">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Total Amount (R)</label>
+                            <input type="number" id="purch-amount" required step="0.01" class="apple-input text-red-600 font-medium">
+                        </div>
+                        <div class="pt-4">
+                            <button type="submit" class="btn-primary w-full bg-red-500 hover:bg-red-600 flex justify-center items-center gap-2">
+                                <i data-lucide="minus" class="h-4 w-4"></i> Record Expense
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="apple-card p-6 lg:col-span-2 overflow-hidden">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Recent Expenses</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left apple-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Supplier / Details</th>
+                                    <th class="text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="purchases-table-body">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Master Catalog View -->
+        <div id="view-catalog" class="view-section">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Master Catalog</h2>
+                    <p class="text-sm text-gray-500 mt-1">Manage your products, default prices, and suppliers.</p>
+                </div>
+                <button onclick="saveCatalogMaster()" class="btn-success flex items-center gap-2 shadow-sm">
+                    <i data-lucide="save" class="h-4 w-4"></i> Save Catalog
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="apple-card p-6">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">Products & Master Prices</h3>
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-left apple-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-3/5">Product Name</th>
+                                    <th class="w-1/5 text-right">Price (R)</th>
+                                    <th class="w-1/5"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="catalog-products-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" onclick="addCatalogProductRow()" class="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium py-2">
+                        <div class="bg-blue-50 p-1 rounded"><i data-lucide="plus" class="h-4 w-4"></i></div> Add Product
+                    </button>
+                </div>
+
+                <div class="apple-card p-6">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">Approved Suppliers</h3>
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-left apple-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-4/5">Supplier Name</th>
+                                    <th class="w-1/5"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="catalog-suppliers-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" onclick="addCatalogSupplierRow()" class="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium py-2">
+                        <div class="bg-blue-50 p-1 rounded"><i data-lucide="plus" class="h-4 w-4"></i></div> Add Supplier
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Safely initialize lucide icons to avoid ReferenceErrors if the script hasn't loaded yet
+        function refreshIcons() {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+        
+        refreshIcons();
+
+        let salesData = [];
+        let purchasesData = [];
+        
+        let catalogProducts = [
+            { id: 1, name: "Cheesecake Slices", price: 45.00 },
+            { id: 2, name: "Black Forest Cake", price: 45.00 },
+            { id: 3, name: "Semolina Cake", price: 40.00 },
+            { id: 4, name: "Carrot Cake", price: 45.00 },
+            { id: 5, name: "Doughnuts", price: 25.00 },
+            { id: 6, name: "Milk Tarts", price: 40.00 },
+            { id: 7, name: "Biscoff Cheesecake", price: 80.00 },
+            { id: 8, name: "Coconut Cake", price: 70.00 },
+            { id: 9, name: "Banana Puri", price: 20.00 },
+            { id: 10, name: "Gulab Jamun", price: 15.00 },
+            { id: 11, name: "Snowballs", price: 30.00 }
+        ];
+
+        let catalogSuppliers = [
+            { id: 1, name: "Makro" },
+            { id: 2, name: "General Ing" },
+            { id: 3, name: "Food For Life" },
+            { id: 4, name: "Baking Ing" },
+            { id: 5, name: "Packaging" }
+        ];
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(`view-${viewId}`).classList.add('active');
+            
+            document.querySelectorAll('.segment-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`nav-${viewId}`).classList.add('active');
+
+            if(viewId === 'dashboard') updateDashboard();
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 3000);
+        }
+
+        function showSaveOverlay() {
+            document.getElementById('save-overlay').classList.add('active');
+        }
+
+        // Fix: Use local time string to prevent timezone offset bugs with valueAsDate
+        function setLocalDates() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const todayStr = `${year}-${month}-${day}`;
+            
+            document.getElementById('sales-date').value = todayStr;
+            document.getElementById('purch-date').value = todayStr;
+        }
+
+        setLocalDates();
+
+        function renderCatalogDraft() {
+            const prodTbody = document.getElementById('catalog-products-tbody');
+            prodTbody.innerHTML = '';
+            catalogProducts.forEach(p => {
+                prodTbody.insertAdjacentHTML('beforeend', getProductRowHTML(p.id, p.name, p.price));
+            });
+
+            const supTbody = document.getElementById('catalog-suppliers-tbody');
+            supTbody.innerHTML = '';
+            catalogSuppliers.forEach(s => {
+                supTbody.insertAdjacentHTML('beforeend', getSupplierRowHTML(s.id, s.name));
+            });
+            refreshIcons();
+        }
+
+        function getProductRowHTML(id = '', name = '', price = '') {
+            return `
+                <tr class="catalog-prod-row" data-id="${id}">
+                    <td><input type="text" value="${name}" placeholder="Product Name" class="apple-input bg-transparent border-transparent px-2 shadow-none focus:bg-white focus:border-blue-500 prod-name"></td>
+                    <td><input type="number" value="${price}" placeholder="0.00" step="0.01" class="apple-input bg-transparent border-transparent px-2 shadow-none focus:bg-white focus:border-blue-500 text-right prod-price"></td>
+                    <td class="text-right w-10">
+                        <button type="button" onclick="this.closest('tr').remove()" class="text-gray-300 hover:text-red-500 transition-colors p-2">
+                            <i data-lucide="x" class="h-4 w-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function getSupplierRowHTML(id = '', name = '') {
+            return `
+                <tr class="catalog-sup-row" data-id="${id}">
+                    <td><input type="text" value="${name}" placeholder="Supplier Name" class="apple-input bg-transparent border-transparent px-2 shadow-none focus:bg-white focus:border-blue-500 sup-name"></td>
+                    <td class="text-right w-10">
+                        <button type="button" onclick="this.closest('tr').remove()" class="text-gray-300 hover:text-red-500 transition-colors p-2">
+                            <i data-lucide="x" class="h-4 w-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function addCatalogProductRow() {
+            const tbody = document.getElementById('catalog-products-tbody');
+            tbody.insertAdjacentHTML('beforeend', getProductRowHTML());
+            refreshIcons();
+            const inputs = tbody.querySelectorAll('.prod-name');
+            if(inputs.length > 0) inputs[inputs.length - 1].focus();
+        }
+
+        function addCatalogSupplierRow() {
+            const tbody = document.getElementById('catalog-suppliers-tbody');
+            tbody.insertAdjacentHTML('beforeend', getSupplierRowHTML());
+            refreshIcons();
+            const inputs = tbody.querySelectorAll('.sup-name');
+            if(inputs.length > 0) inputs[inputs.length - 1].focus();
+        }
+
+        function saveCatalogMaster() {
+            let newProducts = [];
+            let maxProdId = catalogProducts.reduce((max, p) => Math.max(max, parseInt(p.id) || 0), 0);
+            
+            document.querySelectorAll('.catalog-prod-row').forEach((row) => {
+                const name = row.querySelector('.prod-name').value.trim();
+                const priceVal = row.querySelector('.prod-price').value;
+                // Safe parsing fallback to prevent NaN
+                const price = priceVal === '' ? 0 : (parseFloat(priceVal) || 0); 
+                let id = row.getAttribute('data-id');
+                
+                if (name) {
+                    if (!id || id === 'null' || id === '') { 
+                        maxProdId++; 
+                        id = maxProdId; 
+                    } else { 
+                        id = parseInt(id) || (maxProdId + 1); 
+                    }
+                    newProducts.push({ id: id, name, price });
+                }
+            });
+            catalogProducts = newProducts;
+
+            let newSuppliers = [];
+            let maxSupId = catalogSuppliers.reduce((max, s) => Math.max(max, parseInt(s.id) || 0), 0);
+
+            document.querySelectorAll('.catalog-sup-row').forEach((row) => {
+                const name = row.querySelector('.sup-name').value.trim();
+                let id = row.getAttribute('data-id');
+
+                if (name) {
+                    if (!id || id === 'null' || id === '') { 
+                        maxSupId++; 
+                        id = maxSupId; 
+                    } else { 
+                        id = parseInt(id) || (maxSupId + 1); 
+                    }
+                    newSuppliers.push({ id: id, name });
+                }
+            });
+            catalogSuppliers = newSuppliers;
+
+            saveData();
+            updateDropdowns(); // CRITICAL: Updates dropdowns immediately and preserves state
+            renderCatalogDraft(); 
+            showSaveOverlay(); 
+        }
+
+        function updateDropdowns() {
+            const prodSelect = document.getElementById('sales-product');
+            if (prodSelect) {
+                // Keep track of current selection to restore it if possible
+                const currentProdVal = prodSelect.value;
+                
+                prodSelect.innerHTML = '<option value="" disabled selected>Select from catalog...</option>';
+                catalogProducts.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p.id;
+                    option.dataset.price = p.price;
+                    option.textContent = p.name;
+                    prodSelect.appendChild(option);
+                });
+                
+                // Restore selection if the item still exists in the updated catalog
+                if (currentProdVal && catalogProducts.some(p => String(p.id) === currentProdVal)) {
+                    prodSelect.value = currentProdVal;
+                }
+            }
+
+            const supSelect = document.getElementById('purch-supplier');
+            if (supSelect) {
+                const currentSupVal = supSelect.value;
+                
+                supSelect.innerHTML = '<option value="" disabled selected>Select supplier...</option><option value="custom">-- Type custom entry --</option>';
+                catalogSuppliers.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s.id;
+                    option.textContent = s.name;
+                    supSelect.appendChild(option);
+                });
+                
+                // Restore selection if the item still exists or it was set to 'custom'
+                if (currentSupVal === 'custom' || (currentSupVal && catalogSuppliers.some(s => String(s.id) === currentSupVal))) {
+                    supSelect.value = currentSupVal;
+                }
+            }
+        }
+
+        function autoFillSalesPrice() {
+            const select = document.getElementById('sales-product');
+            const selectedOption = select.options[select.selectedIndex];
+            if (selectedOption && selectedOption.dataset.price !== undefined) {
+                document.getElementById('sales-price').value = selectedOption.dataset.price;
+                calculateSalesTotalUI();
+            }
+        }
+
+        function calculateSalesTotalUI() {
+            const qty = parseFloat(document.getElementById('sales-qty').value) || 0;
+            const price = parseFloat(document.getElementById('sales-price').value) || 0;
+            document.getElementById('sales-total-display').textContent = (qty * price).toFixed(2);
+        }
+
+        function toggleCustomSupplier() {
+            const select = document.getElementById('purch-supplier');
+            const customInput = document.getElementById('purch-custom');
+            if(select.value === 'custom') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+                customInput.value = '';
+            }
+        }
+
+        function handleSalesSubmit(e) {
+            e.preventDefault();
+            const select = document.getElementById('sales-product');
+            const qty = parseFloat(document.getElementById('sales-qty').value);
+            const price = parseFloat(document.getElementById('sales-price').value);
+
+            const sale = {
+                id: Date.now(),
+                date: document.getElementById('sales-date').value,
+                ref: document.getElementById('sales-ref').value || '-',
+                productId: select.value,
+                productName: select.options[select.selectedIndex].text,
+                qty: qty,
+                price: price,
+                total: qty * price
+            };
+
+            salesData.push(sale);
+            saveData();
+            renderSalesTable();
+            showToast('Sale recorded');
+            
+            // Clean reset
+            document.getElementById('sales-ref').value = '';
+            document.getElementById('sales-product').value = '';
+            document.getElementById('sales-qty').value = '';
+            document.getElementById('sales-price').value = '';
+            document.getElementById('sales-total-display').textContent = '0.00';
+            updateDashboard();
+        }
+
+        function handlePurchaseSubmit(e) {
+            e.preventDefault();
+            const select = document.getElementById('purch-supplier');
+            let supplierName = '';
+            
+            if (select.value === 'custom') {
+                supplierName = document.getElementById('purch-custom').value;
+            } else {
+                supplierName = select.options[select.selectedIndex].text;
+            }
+
+            const purchase = {
+                id: Date.now(),
+                date: document.getElementById('purch-date').value,
+                supplier: supplierName,
+                amount: parseFloat(document.getElementById('purch-amount').value)
+            };
+
+            purchasesData.push(purchase);
+            saveData();
+            renderPurchasesTable();
+            showToast('Expense recorded');
+            
+            document.getElementById('purch-supplier').value = '';
+            document.getElementById('purch-custom').classList.add('hidden');
+            document.getElementById('purch-custom').value = '';
+            document.getElementById('purch-amount').value = '';
+            updateDashboard();
+        }
+
+        function renderSalesTable() {
+            const tbody = document.getElementById('sales-table-body');
+            tbody.innerHTML = '';
+            const sorted = [...salesData].sort((a,b) => new Date(b.date) - new Date(a.date));
+            
+            sorted.slice(0, 10).forEach(sale => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="text-gray-600">${sale.date}</td>
+                        <td class="text-gray-500 font-mono text-xs">${sale.ref}</td>
+                        <td class="font-medium">${sale.productName}</td>
+                        <td class="text-right text-gray-600">${sale.qty}</td>
+                        <td class="text-right text-gray-600">R ${sale.price.toFixed(2)}</td>
+                        <td class="text-right font-medium text-gray-900">R ${sale.total.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderPurchasesTable() {
+            const tbody = document.getElementById('purchases-table-body');
+            tbody.innerHTML = '';
+            const sorted = [...purchasesData].sort((a,b) => new Date(b.date) - new Date(a.date));
+            
+            sorted.slice(0, 10).forEach(purch => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="text-gray-600">${purch.date}</td>
+                        <td class="font-medium">${purch.supplier}</td>
+                        <td class="text-right font-medium text-red-600">R ${purch.amount.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        let financeChart = null;
+
+        function updateDashboard() {
+            const rev = salesData.reduce((sum, item) => sum + item.total, 0);
+            const exp = purchasesData.reduce((sum, item) => sum + item.amount, 0);
+            const profit = rev - exp;
+
+            document.getElementById('dash-revenue').textContent = rev.toLocaleString('en-ZA', {minimumFractionDigits: 2});
+            document.getElementById('dash-expenses').textContent = exp.toLocaleString('en-ZA', {minimumFractionDigits: 2});
+            document.getElementById('dash-profit').textContent = profit.toLocaleString('en-ZA', {minimumFractionDigits: 2});
+
+            // Calculate Insights
+            const margin = rev > 0 ? ((profit / rev) * 100).toFixed(1) : 0;
+            const marginEl = document.getElementById('insight-margin');
+            marginEl.textContent = margin + '%';
+            marginEl.className = margin >= 0 ? "text-sm font-semibold text-green-600" : "text-sm font-semibold text-red-600";
+
+            const units = salesData.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('insight-units').textContent = units.toLocaleString('en-ZA');
+
+            const avgSale = salesData.length > 0 ? (rev / salesData.length) : 0;
+            document.getElementById('insight-avg-sale').textContent = avgSale.toLocaleString('en-ZA', {minimumFractionDigits: 2});
+
+            const itemSales = {};
+            salesData.forEach(s => {
+                if(!itemSales[s.productName]) itemSales[s.productName] = 0;
+                itemSales[s.productName] += s.qty; 
+            });
+            
+            let topItem = "-"; let maxQty = 0;
+            for (const [name, qty] of Object.entries(itemSales)) {
+                if (qty > maxQty) { maxQty = qty; topItem = name; }
+            }
+            document.getElementById('insight-top-item').textContent = topItem;
+
+            // Render Chart
+            const ctx = document.getElementById('financialChart').getContext('2d');
+            if (financeChart) {
+                financeChart.data.datasets[0].data = [rev, exp];
+                financeChart.update();
+                return;
+            }
+
+            financeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Revenue', 'Expenses'],
+                    datasets: [{
+                        data: [rev, exp],
+                        backgroundColor: ['#34C759', '#FF3B30'],
+                        borderRadius: 8,
+                        barThickness: 60
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, grid: { borderDash: [2, 4], color: '#E5E5EA' },
+                            ticks: { callback: (value) => 'R ' + value, font: { family: '-apple-system' } }
+                        },
+                        x: { grid: { display: false }, ticks: { font: { family: '-apple-system', weight: '500' } } }
+                    }
+                }
+            });
+        }
+
+        function saveData() {
+            localStorage.setItem('radharani_sales', JSON.stringify(salesData));
+            localStorage.setItem('radharani_purchases', JSON.stringify(purchasesData));
+            localStorage.setItem('radharani_catalog_prod', JSON.stringify(catalogProducts));
+            localStorage.setItem('radharani_catalog_sup', JSON.stringify(catalogSuppliers));
+        }
+
+        function loadData() {
+            try {
+                const savedSales = localStorage.getItem('radharani_sales');
+                const savedPurch = localStorage.getItem('radharani_purchases');
+                const savedCatProd = localStorage.getItem('radharani_catalog_prod');
+                const savedCatSup = localStorage.getItem('radharani_catalog_sup');
+
+                if (savedSales) salesData = JSON.parse(savedSales);
+                if (savedPurch) purchasesData = JSON.parse(savedPurch);
+                if (savedCatProd) catalogProducts = JSON.parse(savedCatProd);
+                if (savedCatSup) catalogSuppliers = JSON.parse(savedCatSup);
+            } catch (e) {
+                console.error('Error loading local data', e);
+            }
+
+            updateDropdowns(); // Ensure dropdowns are built immediately on load
+            renderSalesTable();
+            renderPurchasesTable();
+            renderCatalogDraft();
+            updateDashboard();
+        }
+
+        async function exportToExcel() {
+            try {
+                const wb = new ExcelJS.Workbook();
+                wb.creator = "Radharani's Bakery App";
+                
+                // 1. General Ledger Tab
+                const wsGL = wb.addWorksheet('General Ledger');
+                wsGL.columns = [
+                    { header: 'Date', key: 'date', width: 15 },
+                    { header: 'Type', key: 'type', width: 15 },
+                    { header: 'Details / Ref', key: 'details', width: 35 },
+                    { header: 'Debit (In)', key: 'debit', width: 18 },
+                    { header: 'Credit (Out)', key: 'credit', width: 18 },
+                    { header: 'Balance', key: 'balance', width: 20 }
+                ];
+                
+                wsGL.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                wsGL.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D1D1F' } };
+                wsGL.autoFilter = 'A1:F1';
+
+                let combinedLedger = [];
+                salesData.forEach(s => combinedLedger.push({ date: new Date(s.date), type: 'Sale', details: `${s.productName} (${s.ref})`, debit: s.total, credit: 0 }));
+                purchasesData.forEach(p => combinedLedger.push({ date: new Date(p.date), type: 'Expense', details: p.supplier, debit: 0, credit: p.amount }));
+                
+                combinedLedger.sort((a, b) => a.date - b.date);
+
+                combinedLedger.forEach((entry, i) => {
+                    const r = i + 2;
+                    wsGL.addRow({
+                        date: entry.date.toISOString().split('T')[0],
+                        type: entry.type,
+                        details: entry.details,
+                        debit: entry.debit > 0 ? entry.debit : '',
+                        credit: entry.credit > 0 ? entry.credit : ''
+                    });
+                    
+                    if(r === 2) {
+                        wsGL.getCell(`F${r}`).value = { formula: `D${r}-E${r}` };
+                    } else {
+                        wsGL.getCell(`F${r}`).value = { formula: `F${r-1}+D${r}-E${r}` };
+                    }
+                });
+
+                ['D', 'E', 'F'].forEach(col => {
+                    wsGL.getColumn(col).numFmt = '_-"R" * #,##0.00_-;-"R" * #,##0.00_-;_-"R" * "-"??_-;_-@_-';
+                });
+
+                // 2. Sales Journal Tab
+                const wsSales = wb.addWorksheet('Sales Details');
+                wsSales.columns = [
+                    { header: 'Date', key: 'date', width: 15 },
+                    { header: 'Ref', key: 'ref', width: 12 },
+                    { header: 'Product', key: 'product', width: 30 },
+                    { header: 'Qty', key: 'qty', width: 10 },
+                    { header: 'Unit Price', key: 'price', width: 15 },
+                    { header: 'Total', key: 'total', width: 18 }
+                ];
+                wsSales.getRow(1).font = { bold: true };
+                wsSales.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF34C759' } };
+                wsSales.autoFilter = 'A1:F1';
+                
+                salesData.forEach((row, i) => {
+                    const r = i + 2;
+                    wsSales.addRow(row);
+                    wsSales.getCell(`F${r}`).value = { formula: `D${r}*E${r}` }; 
+                });
+                wsSales.getColumn('E').numFmt = '_-"R" * #,##0.00_-';
+                wsSales.getColumn('F').numFmt = '_-"R" * #,##0.00_-';
+
+                // 3. Expense Journal Tab
+                const wsPurch = wb.addWorksheet('Expense Details');
+                wsPurch.columns = [
+                    { header: 'Date', key: 'date', width: 15 },
+                    { header: 'Supplier', key: 'supplier', width: 35 },
+                    { header: 'Amount', key: 'amount', width: 18 }
+                ];
+                wsPurch.getRow(1).font = { bold: true, color: {argb: 'FFFFFFFF'} };
+                wsPurch.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF3B30' } };
+                wsPurch.autoFilter = 'A1:C1';
+
+                purchasesData.forEach(row => wsPurch.addRow(row));
+                wsPurch.getColumn('C').numFmt = '_-"R" * #,##0.00_-';
+
+                const buffer = await wb.xlsx.writeBuffer();
+                const today = new Date().toISOString().split('T')[0];
+                saveAs(new Blob([buffer]), `Radharanis_Ledger_${today}.xlsx`);
+            } catch (error) {
+                console.error("Export failed", error);
+                // Removed standard alert implementation per guidelines. Using custom toast notification.
+                showToast("Failed to export Excel file. Please try again.");
+            }
+        }
+
+        // Delay execution until the window fully loads (safeguard for external scripts)
+        window.addEventListener('load', () => {
+            loadData();
+        });
+
+    </script>
+</body>
+</html>
